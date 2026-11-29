@@ -1,0 +1,29 @@
+---
+import { site } from '../config';
+import ThemeToggle from './ThemeToggle.astro';
+
+const pathname = Astro.url.pathname;
+
+function isActive(href: string): boolean {
+  return href === '/'
+    ? pathname === '/'
+    : pathname === href || pathname.startsWith(href);
+}
+---
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">{site.title}</a>
+    <nav class="nav" aria-label="主导航">
+      {site.nav.map((item) => (
+        <a
+          href={item.href}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+      <ThemeToggle />
+    </nav>
+  </div>
+</header>

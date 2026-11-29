@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config';
+---
+
+<BaseLayout title="关于" description={`关于 ${site.title}。`}>
+  <header class="page-header">
+    <h1 class="page-title">关于</h1>
+  </header>
+
+  <div class="prose">
+    <p>
+      你好，我是{site.title}。我目前是一名软件开发者，主要做 Web
+      相关的工作，也喜欢折腾命令行工具和写作。
+    </p>
+    <p>
+      我相信简单的工具更有生命力。这个网站没有数据库、没有后台，文章都是普通的
+      Markdown 文件，构建成静态页面后放到 CDN 上。它足够快，也足够容易维护。
+    </p>
+
+    <h2>经历</h2>
+    <ul>
+      <li>2024 — 至今：在某公司负责前端基础设施</li>
+      <li>2021 — 2024：参与过几个从零到一的产品</li>
+      <li>2020：开始写博客，从此没停下来</li>
+    </ul>
+
+    <h2>联系</h2>
+    <p>
+      想聊聊技术、合作，或者只是打个招呼，都欢迎发邮件到
+      <a href={`mailto:${site.email}`}>{site.email}</a>。也可以在
+      <a href={site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      上找到我。
+    </p>
+  </div>
+</BaseLayout>

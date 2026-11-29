@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate } from '../utils';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  /** 标题层级，首页嵌套在 section 里用 h3，博客列表页用 h2 */
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { posts, headingLevel = 'h2' } = Astro.props;
+
+const Heading = headingLevel;
+---
+
+<ul class="entry-list">
+  {posts.map((post) => (
+    <li class="entry">
+      <time datetime={post.data.pubDate.toISOString()}>
+        {formatDate(post.data.pubDate)}
+      </time>
+      <div>
+        <a class="entry-link" href={`/blog/${post.id}/`}>
+          <Heading class="entry-title">{post.data.title}</Heading>
+        </a>
+        {post.data.description && (
+          <p class="entry-desc">{post.data.description}</p>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

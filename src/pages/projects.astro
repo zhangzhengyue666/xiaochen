@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectList from '../components/ProjectList.astro';
+import { projects } from '../config';
+---
+
+<BaseLayout title="项目" description="我做过的项目与作品。">
+  <header class="page-header">
+    <h1 class="page-title">项目</h1>
+    <p class="page-intro">
+      一些我在做的东西。有些是长期维护的工具，有些只是一次性的实验。
+    </p>
+  </header>
+
+  <ProjectList projects={projects} />
+</BaseLayout>

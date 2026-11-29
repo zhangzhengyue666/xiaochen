@@ -1,0 +1,73 @@
+---
+// 这里只负责按钮外观；切换逻辑以 is:inline 脚本写在下方，
+// 避免 Astro 打包的模块脚本在首屏加载时产生主题闪烁。
+---
+
+<button
+  id="theme-toggle"
+  class="theme-toggle"
+  type="button"
+  aria-label="切换深色模式"
+  title="切换深色模式"
+>
+  <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+  </svg>
+  <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path
+      d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+    ></path>
+  </svg>
+</button>
+
+<script is:inline>
+  (function () {
+    var button = document.getElementById('theme-toggle');
+    if (!button) return;
+
+    var root = document.documentElement;
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function currentTheme() {
+      return root.dataset.theme || (media.matches ? 'dark' : 'light');
+    }
+
+    function syncLabel() {
+      var label = currentTheme() === 'dark' ? '切换到浅色模式' : '切换到深色模式';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+    }
+
+    syncLabel();
+
+    button.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('theme', next);
+      } catch (error) {
+        /* 隐私模式下 localStorage 可能不可用，忽略即可 */
+      }
+      syncLabel();
+    });
+  })();
+</script>

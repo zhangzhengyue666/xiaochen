@@ -1,0 +1,48 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import ProjectList from '../components/ProjectList.astro';
+import { site, projects } from '../config';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const latestPosts = posts.slice(0, 3);
+const featuredProjects = projects.slice(0, 3);
+---
+
+<BaseLayout>
+  <section class="intro">
+    <p class="eyebrow">你好，我是</p>
+    <h1 class="display">{site.title}</h1>
+    <p class="tagline">{site.tagline}</p>
+    <p class="bio">{site.intro}</p>
+    <p class="link-row">
+      <a href={site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={`mailto:${site.email}`}>邮箱</a>
+      <a href="/rss.xml">RSS</a>
+    </p>
+  </section>
+
+  {featuredProjects.length > 0 && (
+    <section class="home-section">
+      <div class="section-head">
+        <h2 class="section-title">精选项目</h2>
+        <a class="section-link" href="/projects/">全部项目 →</a>
+      </div>
+      <ProjectList projects={featuredProjects} headingLevel="h3" />
+    </section>
+  )}
+
+  {latestPosts.length > 0 && (
+    <section class="home-section">
+      <div class="section-head">
+        <h2 class="section-title">最近文章</h2>
+        <a class="section-link" href="/blog/">全部文章 →</a>
+      </div>
+      <PostList posts={latestPosts} headingLevel="h3" />
+    </section>
+  )}
+</BaseLayout>

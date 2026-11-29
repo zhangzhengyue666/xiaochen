@@ -1,0 +1,45 @@
+---
+import type { Project } from '../config';
+
+interface Props {
+  projects: Project[];
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { projects, headingLevel = 'h2' } = Astro.props;
+const Heading = headingLevel;
+---
+
+<ul class="project-list">
+  {projects.map((project) => (
+    <li class="project">
+      <div class="project-head">
+        <Heading class="project-title">
+          {project.href ? (
+            <a href={project.href} target="_blank" rel="noopener noreferrer">
+              {project.title} <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            project.title
+          )}
+        </Heading>
+        <span class="project-year">{project.year}</span>
+      </div>
+
+      <p class="project-desc">{project.description}</p>
+
+      <div class="project-meta">
+        <ul class="tag-list">
+          {project.tags.map((tag) => <li class="tag">{tag}</li>)}
+        </ul>
+        {project.repo && (
+          <span class="project-links">
+            <a href={project.repo} target="_blank" rel="noopener noreferrer">
+              源码 ↗
+            </a>
+          </span>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>
