@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../config';
+import { baseUrl, withBase } from '../utils';
 
 interface Props {
   title?: string;
@@ -22,8 +23,12 @@ const pageTitle = title
   ? `${title} | ${site.title}`
   : `${site.title} — ${site.tagline}`;
 
+// 部署在子路径时（如 GitHub Pages 的 /xiaochen/），确保 canonical 带上前缀
+const canonicalPath = Astro.url.pathname.startsWith(baseUrl)
+  ? Astro.url.pathname
+  : withBase(Astro.url.pathname);
 const canonical = new URL(
-  Astro.url.pathname,
+  canonicalPath,
   Astro.site ?? Astro.url.origin
 ).href;
 ---
@@ -37,12 +42,12 @@ const canonical = new URL(
     <meta name="description" content={description} />
     <meta name="author" content={site.author} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link
       rel="alternate"
       type="application/rss+xml"
       title={`${site.title} · RSS`}
-      href="/rss.xml"
+      href={withBase('/rss.xml')}
     />
     {noindex && <meta name="robots" content="noindex" />}
 

@@ -1,3 +1,11 @@
+/** 部署前缀，例如 GitHub Pages 项目站点是 /xiaochen/，根路径时为 / */
+export const baseUrl = import.meta.env.BASE_URL;
+
+/** 给站内绝对路径加上部署前缀：withBase('/blog/') → /xiaochen/blog/ */
+export function withBase(path: string): string {
+  return `${baseUrl}${path.replace(/^\/+/, '')}`;
+}
+
 /** 统一使用 ISO 日期（2026-11-28），简洁且不受时区影响。 */
 export function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);

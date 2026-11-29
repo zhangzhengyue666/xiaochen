@@ -2,7 +2,7 @@
 
 一个极简文字风格的个人网站：首页简介 + 项目展示 + Markdown 博客。
 
-基于 **Astro 7** 构建，默认零客户端 JS，支持深色模式、RSS、站点地图，部署在 Cloudflare Pages。
+基于 **Astro 7** 构建，默认零客户端 JS，支持深色模式、RSS、站点地图，部署在 GitHub Pages。
 
 ## 本地开发
 
@@ -61,10 +61,11 @@ draft: false
 ## 目录结构
 
 ```text
-├── astro.config.mjs      # 站点配置（域名、集成）
+├── .github/workflows/    # GitHub Actions：推送到 main 自动部署 Pages
+├── astro.config.mjs      # 站点配置（域名、子路径、集成）
 ├── public/               # 原样复制的静态资源
 │   ├── favicon.svg
-│   └── _headers          # Cloudflare Pages 响应头
+│   └── _headers          # 自定义响应头（GitHub Pages 会忽略，留给其他平台用）
 ├── src/
 │   ├── components/       # 页头、页脚、文章列表、项目列表、主题切换
 │   ├── content/blog/     # Markdown 文章
@@ -77,19 +78,33 @@ draft: false
 └── package.json
 ```
 
-## 部署到 Cloudflare Pages
+## 部署到 GitHub Pages
 
-1. 把代码推到一个 GitHub 仓库（本目录还不是 git 仓库，可执行 `git init` 后提交）
-2. 打开 [Cloudflare Pages](https://pages.cloudflare.com/)，选择 **Connect to Git**，授权并选中这个仓库
-3. 构建设置：
-   - Framework preset：**Astro**
-   - Build command：`npm run build`
-   - Build output directory：`dist`
-4. 部署完成后会得到一个 `*.pages.dev` 域名；之后可在 **Custom domains** 绑定自己的域名
+代码在 GitHub 仓库 `zhangzhengyue666/xiaochen`，仓库里已经有 `.github/workflows/deploy.yml`，推送到 `main` 时会自动构建并发到 GitHub Pages。
 
-每次推送到 `main` 分支都会自动重新构建和部署。
+### 首次启用
 
-> 国内访问：`*.pages.dev` 及自定义域名的速度因地区而异。若追求国内访问速度，可另选国内云主机 + ICP 备案，流程会更长。
+1. 打开仓库的 **Settings → Pages**
+2. **Build and deployment → Source** 选择 **GitHub Actions**
+3. 推送一次 `main`（或在 **Actions** 里手动运行 workflow），完成后站点地址是：
+
+   ```
+   https://zhangzhengyue666.github.io/xiaochen/
+   ```
+
+之后每次 push 到 `main` 都会自动重新构建和部署。
+
+### 关于子路径
+
+项目站点部署在 `/xiaochen/` 子路径下，所以 `astro.config.mjs` 配置了 `base`，页面里的站内链接都通过 `src/utils.ts` 的 `withBase()` 加前缀。本地开发默认是根路径 `/`，不受影响。
+
+构建时的 `SITE_URL` 和 `BASE_PATH` 写在 `.github/workflows/deploy.yml` 的 `env` 里。如果以后换成根域名（或把仓库改名为 `<用户名>.github.io`），把 `BASE_PATH` 改成 `/` 即可，页面代码不用动。
+
+### 换成自己的域名
+
+在仓库 **Settings → Pages → Custom domain** 填域名，并按提示到域名商配置 DNS。然后把 workflow 里的 `SITE_URL` 改成新域名、`BASE_PATH` 改成 `/`（用根域名时），重新推送一次即可。
+
+> 国内访问：`*.github.io` 的可访问性因运营商和时段而异，不是长期稳定方案。要国内稳定访问，需要自己的域名 + ICP 备案 + 国内云托管。
 
 ## 常用命令
 

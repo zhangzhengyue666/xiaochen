@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { formatDate } from '../utils';
+import { formatDate, withBase } from '../utils';
 
 interface Props {
   posts: CollectionEntry<'blog'>[];
@@ -20,7 +20,7 @@ const Heading = headingLevel;
         {formatDate(post.data.pubDate)}
       </time>
       <div>
-        <a class="entry-link" href={`/blog/${post.id}/`}>
+        <a class="entry-link" href={withBase(`/blog/${post.id}/`)}>
           <Heading class="entry-title">{post.data.title}</Heading>
         </a>
         {post.data.description && (

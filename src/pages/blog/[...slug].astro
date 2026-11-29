@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, readingTime } from '../../utils';
+import { formatDate, readingTime, withBase } from '../../utils';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog', ({ data }) => !data.draft);
@@ -46,8 +46,8 @@ const minutes = readingTime(post.body);
     </div>
 
     <footer class="post-footer">
-      <a class="section-link" href="/blog/">← 返回全部文章</a>
-      <a class="section-link" href="/rss.xml">订阅 RSS</a>
+      <a class="section-link" href={withBase('/blog/')}>← 返回全部文章</a>
+      <a class="section-link" href={withBase('/rss.xml')}>订阅 RSS</a>
     </footer>
   </article>
 </BaseLayout>

@@ -1,23 +1,25 @@
 ---
 import { site } from '../config';
+import { withBase } from '../utils';
 import ThemeToggle from './ThemeToggle.astro';
 
 const pathname = Astro.url.pathname;
 
 function isActive(href: string): boolean {
+  const target = withBase(href);
   return href === '/'
-    ? pathname === '/'
-    : pathname === href || pathname.startsWith(href);
+    ? pathname === target
+    : pathname === target || pathname.startsWith(target);
 }
 ---
 
 <header class="site-header">
   <div class="container">
-    <a class="brand" href="/">{site.title}</a>
+    <a class="brand" href={withBase('/')}>{site.title}</a>
     <nav class="nav" aria-label="主导航">
       {site.nav.map((item) => (
         <a
-          href={item.href}
+          href={withBase(item.href)}
           aria-current={isActive(item.href) ? 'page' : undefined}
         >
           {item.label}

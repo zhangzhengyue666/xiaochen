@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { baseUrl } from '../utils';
 
 export const GET: APIRoute = ({ site }) => {
   const base = site ?? new URL('https://example.com');
@@ -6,7 +7,7 @@ export const GET: APIRoute = ({ site }) => {
     'User-agent: *',
     'Allow: /',
     '',
-    `Sitemap: ${new URL('sitemap-index.xml', base).href}`,
+    `Sitemap: ${new URL(`${baseUrl}sitemap-index.xml`, base).href}`,
     '',
   ].join('\n');
 

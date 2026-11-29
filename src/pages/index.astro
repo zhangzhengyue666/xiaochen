@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import ProjectList from '../components/ProjectList.astro';
 import { site, projects } from '../config';
+import { withBase } from '../utils';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
@@ -22,7 +23,7 @@ const featuredProjects = projects.slice(0, 3);
     <p class="link-row">
       <a href={site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
       <a href={`mailto:${site.email}`}>邮箱</a>
-      <a href="/rss.xml">RSS</a>
+      <a href={withBase('/rss.xml')}>RSS</a>
     </p>
   </section>
 
@@ -30,7 +31,7 @@ const featuredProjects = projects.slice(0, 3);
     <section class="home-section">
       <div class="section-head">
         <h2 class="section-title">精选项目</h2>
-        <a class="section-link" href="/projects/">全部项目 →</a>
+        <a class="section-link" href={withBase('/projects/')}>全部项目 →</a>
       </div>
       <ProjectList projects={featuredProjects} headingLevel="h3" />
     </section>
@@ -40,7 +41,7 @@ const featuredProjects = projects.slice(0, 3);
     <section class="home-section">
       <div class="section-head">
         <h2 class="section-title">最近文章</h2>
-        <a class="section-link" href="/blog/">全部文章 →</a>
+        <a class="section-link" href={withBase('/blog/')}>全部文章 →</a>
       </div>
       <PostList posts={latestPosts} headingLevel="h3" />
     </section>
