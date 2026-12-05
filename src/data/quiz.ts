@@ -78,7 +78,7 @@ export const quizQuestions: readonly QuizQuestion[] = [
   },
   {
     id: 'datang-need-a-reason',
-    quote: '喜欢一个人需要___吗？需要吗？不需要吗？',
+    quote: '爱一个人需要___吗？需要吗？不需要吗？',
     answer: '理由',
     distractors: ['借口', '原因', '资格'],
     film: '大话西游之大圣娶亲',
