@@ -14,7 +14,6 @@ export const site = {
   nav: [
     { label: '博客', href: '/blog/' },
     { label: '项目', href: '/projects/' },
-    { label: '问答', href: '/quiz/' },
     { label: '关于', href: '/about/' },
   ],
 };
@@ -32,9 +31,17 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    title: '周星驰电影台词问答',
+    description:
+      '从周星驰电影经典台词里挖掉一个词，每轮随机十题，答完立刻知道对错和出处。',
+    year: '2026',
+    tags: ['Astro', 'TypeScript', 'CSS'],
+    href: '/quiz/',
+  },
+  {
     title: '这个网站',
     description:
-      '用 Astro 构建的极简个人网站，内容以 Markdown 编写，构建为纯静态页面并部署在 Cloudflare Pages。',
+      '用 Astro 构建的极简个人网站，内容以 Markdown 编写，构建为纯静态页面并部署在 GitHub Pages。',
     year: '2026',
     tags: ['Astro', 'TypeScript', 'CSS'],
     repo: 'https://github.com/zhangzhengyue666/xiaochen',

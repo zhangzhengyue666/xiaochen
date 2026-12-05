@@ -1,5 +1,6 @@
 ---
 import type { Project } from '../config';
+import { withBase } from '../utils';
 
 interface Props {
   projects: Project[];
@@ -8,6 +9,15 @@ interface Props {
 
 const { projects, headingLevel = 'h2' } = Astro.props;
 const Heading = headingLevel;
+
+/** 站内链接（以 / 开头）自动加部署前缀；站外链接保持原样。 */
+function isInternal(href: string): boolean {
+  return href.startsWith('/');
+}
+
+function resolveHref(href: string): string {
+  return isInternal(href) ? withBase(href) : href;
+}
 ---
 
 <ul class="project-list">
@@ -16,8 +26,17 @@ const Heading = headingLevel;
       <div class="project-head">
         <Heading class="project-title">
           {project.href ? (
-            <a href={project.href} target="_blank" rel="noopener noreferrer">
-              {project.title} <span class="arrow" aria-hidden="true">↗</span>
+            <a
+              href={resolveHref(project.href)}
+              target={isInternal(project.href) ? undefined : '_blank'}
+              rel={
+                isInternal(project.href) ? undefined : 'noopener noreferrer'
+              }
+            >
+              {project.title}{' '}
+              <span class="arrow" aria-hidden="true">
+                {isInternal(project.href) ? '→' : '↗'}
+              </span>
             </a>
           ) : (
             project.title
