@@ -1,0 +1,496 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  quizQuestions,
+  QUIZ_ROUND_SIZE,
+  validateQuizBank,
+} from '../data/quiz';
+
+// 题库格式有问题时让构建直接失败，而不是等到浏览器里才报错
+validateQuizBank(quizQuestions);
+---
+
+<BaseLayout
+  title="周星驰电影台词问答"
+  description="从周星驰电影经典台词里挖掉一个词，从四个选项中选出答案。每轮随机十题，答完立刻知道对错和出处，测测你是不是资深影迷。"
+>
+  <header class="page-header">
+    <h1 class="page-title">周星驰电影台词问答</h1>
+    <p class="page-intro">
+      从周星驰电影里挖掉一个词，你能选对吗？题库共 {quizQuestions.length} 题，每轮随机抽
+      {QUIZ_ROUND_SIZE} 题，答完立刻知道对错和出处。
+    </p>
+  </header>
+
+  <section class="quiz" aria-label="周星驰电影台词问答">
+    <noscript>
+      <p class="quiz-noscript">
+        这个问答需要开启 JavaScript 才能作答，页面其他部分不受影响。
+      </p>
+    </noscript>
+
+    <div class="quiz-panel" id="quiz-start">
+      <p class="quiz-meta">
+        题库 {quizQuestions.length} 题 · 每轮随机 {QUIZ_ROUND_SIZE} 题
+      </p>
+      <p class="quiz-hint">
+        玩法：每句台词都挖掉了一个词，从四个选项里选出正确的那个。答错也没关系，会告诉你完整台词和出处。
+      </p>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-button" id="quiz-start-btn">
+          开始答题
+        </button>
+      </div>
+    </div>
+
+    <div class="quiz-panel" id="quiz-question" hidden>
+      <div class="quiz-progress-row">
+        <p class="quiz-progress-text" id="quiz-progress-text">
+          第 1 / {QUIZ_ROUND_SIZE} 题
+        </p>
+        <div
+          class="quiz-progress"
+          id="quiz-progress"
+          role="progressbar"
+          aria-labelledby="quiz-progress-text"
+          aria-valuemin="0"
+          aria-valuemax={QUIZ_ROUND_SIZE}
+          aria-valuenow="1"
+        >
+          <span class="quiz-progress-bar" id="quiz-progress-bar"></span>
+        </div>
+      </div>
+
+      <blockquote
+        class="quiz-quote"
+        id="quiz-quote"
+        tabindex="-1"
+        aria-describedby="quiz-progress-text"
+      >
+      </blockquote>
+
+      <div
+        class="quiz-options"
+        id="quiz-options"
+        role="group"
+        aria-labelledby="quiz-quote"
+      >
+      </div>
+
+      <div class="quiz-feedback" id="quiz-feedback" hidden></div>
+
+      <div class="quiz-actions">
+        <button type="button" class="quiz-button" id="quiz-next-btn" hidden>
+          下一题
+        </button>
+      </div>
+    </div>
+
+    <div class="quiz-panel quiz-result" id="quiz-result" hidden tabindex="-1">
+      <p class="quiz-result-label">本轮得分</p>
+      <p class="quiz-score" id="quiz-score"></p>
+      <p class="quiz-grade" id="quiz-grade"></p>
+      <p class="quiz-result-blurb" id="quiz-blurb"></p>
+      <p class="quiz-best" id="quiz-best"></p>
+      <div class="quiz-review" id="quiz-review"></div>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-button" id="quiz-restart-btn">
+          再来一局
+        </button>
+      </div>
+    </div>
+
+    <p
+      class="visually-hidden"
+      id="quiz-status"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import {
+    quizQuestions,
+    QUIZ_ROUND_SIZE,
+    BLANK,
+    fullQuote,
+    type QuizQuestion,
+  } from '../data/quiz';
+
+  interface RoundItem {
+    question: QuizQuestion;
+    options: string[];
+  }
+
+  interface AnswerRecord {
+    question: QuizQuestion;
+    picked: string;
+    correct: boolean;
+  }
+
+  type Phase = 'start' | 'question' | 'answered' | 'result';
+
+  const BEST_SCORE_KEY = 'quiz:stephen-chow-best';
+  const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+  function byId<T extends HTMLElement>(id: string): T {
+    const node = document.getElementById(id);
+    if (!node) {
+      throw new Error(`[quiz] 缺少元素 #${id}`);
+    }
+    return node as T;
+  }
+
+  /** Fisher–Yates 洗牌，返回新数组，不改动原数据 */
+  function shuffle<T>(items: readonly T[]): T[] {
+    const result = items.slice();
+    for (let i = result.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  /** 抽 10 题，每题选项只在这里洗一次，之后答题过程中顺序保持不变 */
+  function createRound(): RoundItem[] {
+    return shuffle(quizQuestions)
+      .slice(0, QUIZ_ROUND_SIZE)
+      .map((question) => ({
+        question,
+        options: shuffle([question.answer, ...question.distractors]),
+      }));
+  }
+
+  function gradeFor(score: number): { title: string; blurb: string } {
+    if (score === QUIZ_ROUND_SIZE) {
+      return {
+        title: '星爷本爷',
+        blurb: '十题全对，这份台词功底已经可以出师了。',
+      };
+    }
+    if (score >= 8) {
+      return { title: '骨灰级星迷', blurb: '经典台词如数家珍，只差一点点。' };
+    }
+    if (score >= 6) {
+      return { title: '资深影迷', blurb: '大部分名场面都没忘。' };
+    }
+    if (score >= 4) {
+      return { title: '看过不少', blurb: '熟悉的不少，还可以再重温几部。' };
+    }
+    return {
+      title: '该重温了，朋友',
+      blurb: '今晚不妨重看一部星爷电影。',
+    };
+  }
+
+  function initQuiz(): void {
+    const startPanel = byId<HTMLElement>('quiz-start');
+    const questionPanel = byId<HTMLElement>('quiz-question');
+    const resultPanel = byId<HTMLElement>('quiz-result');
+    const startButton = byId<HTMLButtonElement>('quiz-start-btn');
+    const restartButton = byId<HTMLButtonElement>('quiz-restart-btn');
+    const progressText = byId<HTMLElement>('quiz-progress-text');
+    const progress = byId<HTMLElement>('quiz-progress');
+    const progressBar = byId<HTMLElement>('quiz-progress-bar');
+    const quoteEl = byId<HTMLElement>('quiz-quote');
+    const optionsEl = byId<HTMLElement>('quiz-options');
+    const feedbackEl = byId<HTMLElement>('quiz-feedback');
+    const nextButton = byId<HTMLButtonElement>('quiz-next-btn');
+    const scoreEl = byId<HTMLElement>('quiz-score');
+    const gradeEl = byId<HTMLElement>('quiz-grade');
+    const blurbEl = byId<HTMLElement>('quiz-blurb');
+    const bestEl = byId<HTMLElement>('quiz-best');
+    const reviewEl = byId<HTMLElement>('quiz-review');
+    const liveEl = byId<HTMLElement>('quiz-status');
+
+    const state = {
+      phase: 'start' as Phase,
+      round: [] as RoundItem[],
+      index: 0,
+      answers: [] as AnswerRecord[],
+    };
+
+    function announce(message: string): void {
+      liveEl.textContent = message;
+    }
+
+    function showPanel(phase: Phase): void {
+      startPanel.hidden = phase !== 'start';
+      questionPanel.hidden = phase !== 'question' && phase !== 'answered';
+      resultPanel.hidden = phase !== 'result';
+    }
+
+    function renderQuote(question: QuizQuestion, filled: string | null): void {
+      const [before = '', after = ''] = question.quote.split(BLANK);
+      const blank = document.createElement('span');
+      blank.className = 'quiz-blank';
+
+      if (filled === null) {
+        blank.textContent = '＿＿＿';
+        blank.setAttribute('aria-label', '填空');
+      } else {
+        blank.textContent = filled;
+        blank.classList.add('is-filled');
+      }
+
+      quoteEl.replaceChildren(
+        document.createTextNode(before),
+        blank,
+        document.createTextNode(after)
+      );
+    }
+
+    function renderOptions(item: RoundItem): void {
+      optionsEl.replaceChildren();
+
+      item.options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'quiz-option';
+        button.dataset.value = option;
+
+        const letter = document.createElement('span');
+        letter.className = 'quiz-option-letter';
+        letter.setAttribute('aria-hidden', 'true');
+        letter.textContent = OPTION_LETTERS[index] ?? '';
+
+        const text = document.createElement('span');
+        text.className = 'quiz-option-text';
+        text.textContent = option;
+
+        // 答题后这里会写“正确答案 / 你的选择”，让读屏用户也能听到
+        const mark = document.createElement('span');
+        mark.className = 'quiz-option-mark';
+
+        button.append(letter, text, mark);
+        button.addEventListener('click', () => handleAnswer(option));
+        optionsEl.append(button);
+      });
+    }
+
+    function renderQuestion(): void {
+      const item = state.round[state.index];
+      if (!item) return;
+
+      state.phase = 'question';
+      showPanel('question');
+
+      const number = state.index + 1;
+      progressText.textContent = `第 ${number} / ${QUIZ_ROUND_SIZE} 题`;
+      progress.setAttribute('aria-valuenow', String(number));
+      progress.setAttribute(
+        'aria-valuetext',
+        `第 ${number} 题，共 ${QUIZ_ROUND_SIZE} 题`
+      );
+      progressBar.style.width = `${(number / QUIZ_ROUND_SIZE) * 100}%`;
+
+      renderQuote(item.question, null);
+      renderOptions(item);
+
+      feedbackEl.hidden = true;
+      feedbackEl.replaceChildren();
+      nextButton.hidden = true;
+
+      // 焦点放到台词上，键盘用户不用重新找位置；题号通过 aria-describedby 一并读出
+      quoteEl.focus();
+    }
+
+    function renderFeedback(
+      question: QuizQuestion,
+      picked: string,
+      correct: boolean
+    ): void {
+      feedbackEl.replaceChildren();
+
+      const title = document.createElement('p');
+      title.className = `quiz-feedback-title ${correct ? 'is-correct' : 'is-wrong'}`;
+      title.textContent = correct ? '答对了' : '答错了';
+
+      const meta = document.createElement('p');
+      meta.className = 'quiz-feedback-meta';
+      meta.textContent = question.character
+        ? `《${question.film}》（${question.year}）· ${question.character}`
+        : `《${question.film}》（${question.year}）`;
+
+      feedbackEl.append(title, meta);
+
+      if (!correct) {
+        const pickedLine = document.createElement('p');
+        pickedLine.className = 'quiz-feedback-picked';
+        pickedLine.textContent = `你选了「${picked}」，正确答案是「${question.answer}」。`;
+        feedbackEl.append(pickedLine);
+      }
+
+      if (question.note) {
+        const note = document.createElement('p');
+        note.className = 'quiz-explain';
+        note.textContent = question.note;
+        feedbackEl.append(note);
+      }
+
+      feedbackEl.hidden = false;
+    }
+
+    function handleAnswer(picked: string): void {
+      if (state.phase !== 'question') return;
+
+      const item = state.round[state.index];
+      if (!item) return;
+
+      const correct = picked === item.question.answer;
+      state.phase = 'answered';
+      state.answers.push({ question: item.question, picked, correct });
+
+      optionsEl
+        .querySelectorAll<HTMLButtonElement>('.quiz-option')
+        .forEach((button) => {
+          button.disabled = true;
+          const value = button.dataset.value ?? '';
+          const mark = button.querySelector<HTMLElement>('.quiz-option-mark');
+
+          if (value === item.question.answer) {
+            button.classList.add('is-correct');
+            if (mark) mark.textContent = '正确答案';
+          } else if (value === picked) {
+            button.classList.add('is-wrong');
+            if (mark) mark.textContent = '你的选择';
+          }
+        });
+
+      renderQuote(item.question, item.question.answer);
+      renderFeedback(item.question, picked, correct);
+
+      const isLast = state.index === QUIZ_ROUND_SIZE - 1;
+      nextButton.textContent = isLast ? '查看结果' : '下一题';
+      nextButton.hidden = false;
+      nextButton.focus();
+
+      announce(
+        correct
+          ? `回答正确。正确答案是「${item.question.answer}」。`
+          : `回答错误。你选了「${picked}」，正确答案是「${item.question.answer}」。`
+      );
+    }
+
+    function handleNext(): void {
+      if (state.phase !== 'answered') return;
+
+      if (state.index >= QUIZ_ROUND_SIZE - 1) {
+        renderResults();
+        return;
+      }
+
+      state.index += 1;
+      renderQuestion();
+    }
+
+    function readBest(): number | null {
+      try {
+        const raw = window.localStorage.getItem(BEST_SCORE_KEY);
+        if (raw === null) return null;
+        const value = Number(raw);
+        return Number.isFinite(value) ? value : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveBest(score: number): void {
+      try {
+        window.localStorage.setItem(BEST_SCORE_KEY, String(score));
+      } catch {
+        /* 隐私模式下 localStorage 可能不可用，忽略即可 */
+      }
+    }
+
+    function renderResults(): void {
+      state.phase = 'result';
+      showPanel('result');
+
+      const score = state.answers.filter((answer) => answer.correct).length;
+      const grade = gradeFor(score);
+
+      scoreEl.textContent = `${score} / ${QUIZ_ROUND_SIZE}`;
+      gradeEl.textContent = grade.title;
+      blurbEl.textContent = grade.blurb;
+
+      const previousBest = readBest();
+      if (previousBest === null || score > previousBest) {
+        saveBest(score);
+      }
+      const best =
+        previousBest === null ? score : Math.max(previousBest, score);
+      bestEl.textContent =
+        previousBest !== null && score > previousBest
+          ? `新纪录！本机最高分：${best} 分。`
+          : `本机最高分：${best} 分。`;
+
+      reviewEl.replaceChildren();
+      const wrongAnswers = state.answers.filter((answer) => !answer.correct);
+
+      if (wrongAnswers.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'quiz-review-empty';
+        empty.textContent = '全部答对，没有错题。';
+        reviewEl.append(empty);
+      } else {
+        const title = document.createElement('h2');
+        title.className = 'quiz-review-title';
+        title.textContent = `错题回顾（${wrongAnswers.length} 题）`;
+        reviewEl.append(title);
+
+        const list = document.createElement('ol');
+        list.className = 'quiz-review-list';
+
+        wrongAnswers.forEach((record) => {
+          const item = document.createElement('li');
+          item.className = 'quiz-review-item';
+
+          const quote = document.createElement('p');
+          quote.className = 'quiz-review-quote';
+          quote.textContent = fullQuote(record.question);
+
+          const meta = document.createElement('p');
+          meta.className = 'quiz-review-meta';
+          meta.textContent = record.question.character
+            ? `《${record.question.film}》（${record.question.year}）· ${record.question.character}`
+            : `《${record.question.film}》（${record.question.year}）`;
+
+          const answerLine = document.createElement('p');
+          answerLine.className = 'quiz-review-answers';
+          answerLine.textContent = `你选了「${record.picked}」，正确答案「${record.question.answer}」。`;
+
+          item.append(quote, meta, answerLine);
+          list.append(item);
+        });
+
+        reviewEl.append(list);
+      }
+
+      resultPanel.focus();
+      announce(
+        `本轮得分 ${score} 分，共 ${QUIZ_ROUND_SIZE} 题。称号：${grade.title}。`
+      );
+    }
+
+    function startRound(): void {
+      state.round = createRound();
+      state.index = 0;
+      state.answers = [];
+      state.phase = 'question';
+      reviewEl.replaceChildren();
+      renderQuestion();
+    }
+
+    startButton.addEventListener('click', startRound);
+    nextButton.addEventListener('click', handleNext);
+    restartButton.addEventListener('click', startRound);
+  }
+
+  if (document.getElementById('quiz-start')) {
+    initQuiz();
+  }
+</script>

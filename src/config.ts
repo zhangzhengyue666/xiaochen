@@ -14,6 +14,7 @@ export const site = {
   nav: [
     { label: '博客', href: '/blog/' },
     { label: '项目', href: '/projects/' },
+    { label: '问答', href: '/quiz/' },
     { label: '关于', href: '/about/' },
   ],
 };
